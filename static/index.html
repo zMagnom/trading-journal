@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading journal</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <strong>Trading journal</strong>
+  <nav id="nav">
+    <a href="#dashboard">Dashboard</a><a href="#journal">Journal</a><a href="#behavior">Behavior</a><a href="#prop">Prop firm</a><a href="#accounts">Accounts</a>
+  </nav>
+</header>
+<div class="filters">
+  <select id="account" aria-label="Account"></select>
+  <select id="range" aria-label="Period">
+    <option value="">All time</option><option value="7">Last 7 days</option>
+    <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+  </select>
+  <span id="status" class="muted"></span>
+</div>
+<main id="view"></main>
+<dialog id="trade"></dialog>
+<div id="tip" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check version and settings
+        run: python tools/release_files.py $env:GITHUB_REF_NAME $env:GITHUB_REPOSITORY
+      - name: Test
+        run: python -m unittest discover tests
+      - name: Build app
+        run: |
+          pip install pyinstaller==6.*
+          pyinstaller --noconfirm --windowed --name TradingJournal --add-data "static;static" --add-data "mt5;mt5" app.py
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer\setup.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Sign and publish
+        shell: bash
+        env:
+          UPDATE_PRIVATE_KEY: ${{ secrets.UPDATE_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          python tools/release_files.py "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" release/TradingJournalSetup.exe
+          printf '%s\n' "$UPDATE_PRIVATE_KEY" > "$RUNNER_TEMP/key.pem"
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/key.pem" -out SHA256SUMS.sig SHA256SUMS
+          rm "$RUNNER_TEMP/key.pem"
+          gh release create "$GITHUB_REF_NAME" release/TradingJournalSetup.exe SHA256SUMS SHA256SUMS.sig --title "$GITHUB_REF_NAME" --generate-notes
